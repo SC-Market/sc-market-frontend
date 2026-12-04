@@ -7,6 +7,7 @@
 import React, { ReactNode, useRef, useEffect, useState } from "react"
 import { Box } from "@mui/material"
 import { useIsMobile } from "../../hooks/layout/useBreakpoint"
+import { supportsIntersectionObserver } from "../../util/intersectionObserver"
 
 interface ParallaxContainerProps {
   children: ReactNode
@@ -34,20 +35,24 @@ export function ParallaxContainer({
 
     const container = containerRef.current
 
-    // Intersection Observer to only animate when visible
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          setIsVisible(entry.isIntersecting)
-        })
-      },
-      {
-        threshold: 0,
-        rootMargin: "50px",
-      },
-    )
+    // Intersection Observer to only animate when visible (without it, the
+    // container counts as always visible)
+    const observer = supportsIntersectionObserver()
+      ? new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              setIsVisible(entry.isIntersecting)
+            })
+          },
+          {
+            threshold: 0,
+            rootMargin: "50px",
+          },
+        )
+      : null
 
-    observer.observe(container)
+    if (observer) observer.observe(container)
+    else setIsVisible(true)
 
     const handleScroll = () => {
       if (!isVisible) return
@@ -86,7 +91,7 @@ export function ParallaxContainer({
     handleScroll() // Initial calculation
 
     return () => {
-      observer.disconnect()
+      observer?.disconnect()
       window.removeEventListener("scroll", onScroll)
     }
   }, [shouldParallax, isVisible, speed])

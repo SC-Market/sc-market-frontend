@@ -29,6 +29,7 @@ import {
   onDomainOrgChange,
 } from "./hooks/contractor/CustomDomain"
 import { initLazyImagePlaceholders } from "./util/lazyImagePlaceholder"
+import { installIntersectionObserverFallback } from "./util/intersectionObserver"
 import i18n, { initialLocaleReady, toSupportedLocale } from "./util/i18n"
 import { renderedVariant } from "./ssr/requestContext"
 import { seedRenderedWhiteLabel } from "./ssr/whiteLabel"
@@ -70,6 +71,11 @@ window.__scmEntryStarted = true
 // the page import()s are bundled here, with the entry.
 provideShell(shell)
 providePages(pages)
+
+// Before anything renders: browsers and webviews without IntersectionObserver
+// get an inert stand-in, so library code that calls it (MUI scrollable Tabs)
+// can't throw.
+installIntersectionObserverFallback()
 
 // All route modules are in this bundle; React Router must never import one
 // itself (see routes/routeModules.ts).

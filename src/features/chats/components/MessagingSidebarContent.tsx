@@ -10,6 +10,7 @@ import { useIsMobile } from "../../../hooks/layout/useBreakpoint"
 import { HapticIconButton } from "../../../components/haptic"
 import { useTheme } from "@mui/material/styles"
 import React, { useState, useMemo, useRef, useEffect, useCallback } from "react"
+import { supportsIntersectionObserver } from "../../../util/intersectionObserver"
 import { ExtendedTheme } from "../../../hooks/styles/Theme"
 import { HeaderTitle } from "../../../components/typography/HeaderTitle"
 import SearchIcon from "@mui/icons-material/SearchRounded"
@@ -97,6 +98,8 @@ export function MessagingSidebarContent(
 
   // Set up intersection observer once
   useEffect(() => {
+    // Without IntersectionObserver every entry counts as visible (createEntryRef)
+    if (!supportsIntersectionObserver()) return
     observerRef.current = new IntersectionObserver(
       (entries) => {
         setVisibleChatIds((prev) => {
@@ -136,6 +139,10 @@ export function MessagingSidebarContent(
         chatEntryRefs.current.set(chatId, el)
         if (observerRef.current) {
           observerRef.current.observe(el)
+        } else if (!supportsIntersectionObserver()) {
+          setVisibleChatIds((prev) =>
+            prev.has(chatId) ? prev : new Set(prev).add(chatId),
+          )
         }
       } else {
         const existing = chatEntryRefs.current.get(chatId)
