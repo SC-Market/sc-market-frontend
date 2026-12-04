@@ -26,7 +26,7 @@ import { SwipeableItem } from "../../../../components/gestures"
 import { type MyListingItem } from "../../../../store/api/v2/market"
 import { MISSING_IMAGE_URL } from "../../../../util/constants"
 import { formatMarketUrl } from "../../domain/urls"
-import { listingStatusLabel } from "../../domain/listingStatus"
+import { isListingLocked, listingStatusLabel } from "../../domain/listingStatus"
 import { useFormatters, useNow } from "../../../../util/format"
 
 interface MobileListingRowProps {
@@ -52,6 +52,11 @@ export function MobileListingRow({
     () => navigate(formatMarketUrl(listing)),
     [navigate, listing],
   )
+
+  // Sold and archived listings can't be edited or archived (again)
+  const locked = isListingLocked(listing.status)
+  const editHandler = locked ? undefined : onEdit
+  const archiveHandler = locked ? undefined : onArchive
 
   const handleEditClick = useCallback(
     (e: React.MouseEvent) => {
@@ -83,10 +88,10 @@ export function MobileListingRow({
 
   return (
     <SwipeableItem
-      onSwipeRight={onEdit ? () => onEdit(listing) : undefined}
-      onSwipeLeft={onArchive ? () => onArchive(listing) : undefined}
+      onSwipeRight={editHandler ? () => editHandler(listing) : undefined}
+      onSwipeLeft={archiveHandler ? () => archiveHandler(listing) : undefined}
       leftAction={
-        onEdit ? (
+        editHandler ? (
           <Box
             sx={{
               display: "flex",
@@ -101,7 +106,7 @@ export function MobileListingRow({
         ) : undefined
       }
       rightAction={
-        onArchive ? (
+        archiveHandler ? (
           <Box
             sx={{
               display: "flex",
@@ -214,7 +219,7 @@ export function MobileListingRow({
             flexShrink: 0,
           }}
         >
-          {onEdit && listing.status !== "cancelled" && (
+          {editHandler && (
             <IconButton
               size="small"
               onClick={handleEditClick}

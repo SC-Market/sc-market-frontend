@@ -28,7 +28,7 @@ import type { MyListingItem } from "../../../../store/api/v2/market"
 import { MISSING_IMAGE_URL } from "../../../../util/constants"
 import { formatMarketUrl } from "../../domain/urls"
 import { MARKET_PATHS } from "../../../../routes/paths"
-import { listingStatusLabel } from "../../domain/listingStatus"
+import { isListingLocked, listingStatusLabel } from "../../domain/listingStatus"
 import { useFormatters, useNow } from "../../../../util/format"
 
 interface MyListingCardV2Props {
@@ -131,14 +131,16 @@ export function MyListingCardV2({ listing, index }: MyListingCardV2Props) {
                   />
                 )}
               </Box>
-              <Button
-                size="small"
-                startIcon={<EditRounded />}
-                onClick={handleEditClick}
-                sx={{ minWidth: "auto" }}
-              >
-                {t("myListings.edit", "Edit")}
-              </Button>
+              {!isListingLocked(listing.status) && (
+                <Button
+                  size="small"
+                  startIcon={<EditRounded />}
+                  onClick={handleEditClick}
+                  sx={{ minWidth: "auto" }}
+                >
+                  {t("myListings.edit", "Edit")}
+                </Button>
+              )}
             </Box>
 
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>

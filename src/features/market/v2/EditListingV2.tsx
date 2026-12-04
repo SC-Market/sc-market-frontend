@@ -46,6 +46,7 @@ import {
   buildListingUpdateRequest,
   validateListingEdit,
 } from "./editListingRequest"
+import { isListingLocked } from "../domain/listingStatus"
 
 /**
  * EditListingV2 - Form component for editing V2 listings
@@ -137,8 +138,7 @@ export function EditListingV2() {
   // Check if listing can be edited
   const canEdit = useMemo(() => {
     if (!listingData) return false
-    const status = listingData.listing.status
-    return status !== "sold" && status !== "cancelled"
+    return !isListingLocked(listingData.listing.status)
   }, [listingData])
 
   // Pre-populate form when listing data loads
@@ -319,47 +319,46 @@ export function EditListingV2() {
         <form onSubmit={handleSubmit} noValidate>
           <Grid container spacing={theme.layoutSpacing.layout}>
             {/* Status Actions */}
-            {listingData.listing.status !== "sold" &&
-              listingData.listing.status !== "cancelled" && (
-                <Grid item xs={12}>
-                  <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-                    {listingData.listing.status !== "active" ? (
-                      <Button
-                        variant="contained"
-                        color="success"
-                        startIcon={<CheckCircleRounded />}
-                        onClick={() => void statusActions.activate(id!)}
-                      >
-                        {t("marketV2.activate")}
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="outlined"
-                        startIcon={<PauseCircleRounded />}
-                        onClick={() => void statusActions.deactivate(id!)}
-                      >
-                        {t("marketV2.deactivate")}
-                      </Button>
-                    )}
+            {canEdit && (
+              <Grid item xs={12}>
+                <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                  {listingData.listing.status !== "active" ? (
+                    <Button
+                      variant="contained"
+                      color="success"
+                      startIcon={<CheckCircleRounded />}
+                      onClick={() => void statusActions.activate(id!)}
+                    >
+                      {t("marketV2.activate")}
+                    </Button>
+                  ) : (
                     <Button
                       variant="outlined"
-                      color="warning"
-                      startIcon={<ArchiveRounded />}
-                      onClick={async () => {
-                        if (await statusActions.archive(id!)) {
-                          navigate(
-                            shopSlug
-                              ? SHOP_PATHS.listings(shopSlug)
-                              : MARKET_PATHS.manage,
-                          )
-                        }
-                      }}
+                      startIcon={<PauseCircleRounded />}
+                      onClick={() => void statusActions.deactivate(id!)}
                     >
-                      {t("marketV2.archive")}
+                      {t("marketV2.deactivate")}
                     </Button>
-                  </Box>
-                </Grid>
-              )}
+                  )}
+                  <Button
+                    variant="outlined"
+                    color="warning"
+                    startIcon={<ArchiveRounded />}
+                    onClick={async () => {
+                      if (await statusActions.archive(id!)) {
+                        navigate(
+                          shopSlug
+                            ? SHOP_PATHS.listings(shopSlug)
+                            : MARKET_PATHS.manage,
+                        )
+                      }
+                    }}
+                  >
+                    {t("marketV2.archive")}
+                  </Button>
+                </Box>
+              </Grid>
+            )}
 
             <EditAboutSection
               listingData={listingData}

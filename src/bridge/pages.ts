@@ -186,6 +186,7 @@ import { CONTENT_PAGES } from "./contentPages"
 import { storefrontFacts } from "../seo/storefrontText"
 import { STOREFRONTS_PAGE_SIZE } from "../features/storefront/domain"
 import { formatAuec, formatDate, formatNumber } from "../util/format/format"
+import { isListingLocked } from "../features/market/domain/listingStatus"
 
 /**
  * Visible summary block. Text is always inserted as escaped text; a "ul" is
@@ -210,9 +211,9 @@ export interface BridgeDocument {
   head: PageHead
   summary: SummaryBlock[]
   /**
-   * The entity exists but isn't a page anyone should land on: 404 (sold,
-   * expired, inactive, an unknown tab, a hub page past the end) or 410
-   * (cancelled: the seller deleted it). Served like an unknown entity: the
+   * The entity exists but isn't a page anyone should land on: 404 (expired,
+   * inactive, an unknown tab, a hub page past the end) or 410 (a sold or
+   * archived listing: gone for good). Served like an unknown entity: the
    * shell with robots noindex, no summary.
    */
   status?: 404 | 410
@@ -1247,7 +1248,8 @@ function gameItemWikiPath(item: {
  * /market/:id: price, stock, seller and rating, dates, the variants, then
  * links to the item's price comparison and wiki page, the seller's shop and
  * other listings, and related listings. A listing that is no longer for sale
- * is a 404 (410 once the seller cancelled it).
+ * is a 404 (inactive, expired: it may come back), or 410 when it never will
+ * (sold, or archived by the seller).
  */
 function listingDoc(
   data: GetListingDetailResponse,
@@ -1395,7 +1397,7 @@ function listingDoc(
     ctx,
   )
   if (listing.status !== "active")
-    return { ...doc, status: listing.status === "cancelled" ? 410 : 404 }
+    return { ...doc, status: isListingLocked(listing.status) ? 410 : 404 }
   return doc
 }
 

@@ -47,7 +47,7 @@ import { headDescription } from "../../../seo/pageHead"
 import { SeoHead } from "../../../seo/SeoHead"
 import { ListingDetailContentSkeleton } from "../../../components/skeletons/MarketListingDetailSkeleton"
 import { WatchPriceButton } from "../../price-alerts/components/WatchPriceButton"
-import { listingStatusLabel } from "../domain/listingStatus"
+import { isListingLocked, listingStatusLabel } from "../domain/listingStatus"
 import { useTrackListingView } from "../hooks/useTrackListingView"
 import { ListingDetailFacts } from "./ListingDetailFacts"
 
@@ -186,7 +186,7 @@ export function ListingDetailV2() {
                       <CardHeader
                         disableTypography
                         action={
-                          canEdit && listing.status !== "cancelled" ? (
+                          canEdit && !isListingLocked(listing.status) ? (
                             <IconButton
                               component={RouterLink}
                               to={MARKET_PATHS.edit(listing.listing_id)}

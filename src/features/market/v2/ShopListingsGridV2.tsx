@@ -30,6 +30,7 @@ import {
 } from "./stockListingSelection"
 import { ListingsToolbarV2 } from "./ShopListingsToolbarV2"
 import { useShopListingsColumns } from "./useShopListingsColumns"
+import { isListingLocked } from "../domain/listingStatus"
 
 /* ── ShopListingsGridV2: the listings grid (cards on mobile) ── */
 
@@ -254,6 +255,8 @@ export function ShopListingsGridV2({
         getRowId={(row) => row.id}
         disableRowSelectionOnClick
         checkboxSelection={canManage}
+        // Bulk status and archive don't apply to sold or archived listings
+        isRowSelectable={(params) => !isListingLocked(params.row.status)}
         onRowSelectionModelChange={setSelectionModel}
         rowSelectionModel={selectionModel}
         onRowEditStop={handleRowEditStop}

@@ -21,3 +21,11 @@ export function listingStatusLabel(status: string, t: TFunction): string {
       return status
   }
 }
+
+/**
+ * Sold (an auction won, or marked sold) is final and cancelled is archived:
+ * neither can be edited, restocked or archived again (the API refuses).
+ */
+export function isListingLocked(status: string): boolean {
+  return status === "sold" || status === "cancelled"
+}

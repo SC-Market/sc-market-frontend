@@ -303,7 +303,7 @@ describe("handleBridgeRequest", () => {
   })
 
   it.each([
-    ["sold", 404],
+    ["sold", 410],
     ["expired", 404],
     ["inactive", 404],
     ["cancelled", 410],

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest"
 import type { TFunction } from "i18next"
-import { listingStatusLabel } from "../listingStatus"
+import { isListingLocked, listingStatusLabel } from "../listingStatus"
 
 const t = ((_key: string, fallback: string) => fallback) as unknown as TFunction
 
@@ -15,5 +15,18 @@ describe("listingStatusLabel", () => {
     expect(listingStatusLabel("inactive", t)).toBe("Inactive")
     expect(listingStatusLabel("sold", t)).toBe("Sold")
     expect(listingStatusLabel("expired", t)).toBe("Paused")
+  })
+})
+
+describe("isListingLocked", () => {
+  // Sold is final and cancelled is archived: no edits, stock or archiving
+  it.each([
+    ["sold", true],
+    ["cancelled", true],
+    ["active", false],
+    ["inactive", false],
+    ["expired", false],
+  ])("%s → %s", (status, locked) => {
+    expect(isListingLocked(status)).toBe(locked)
   })
 })

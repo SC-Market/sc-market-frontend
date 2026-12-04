@@ -39,6 +39,7 @@ import { formatMarketUrl } from "../domain/urls"
 import { useRefreshListing } from "../hooks/useStockListingActions"
 import { NewListingRowV2 } from "./stockListingSelection"
 import { ListingRenewCell } from "./ListingRenewCell"
+import { isListingLocked, listingStatusLabel } from "../domain/listingStatus"
 
 /** The desktop stock grid's columns: item, status, price, quantity, actions. */
 export function useShopListingsColumns({
@@ -268,11 +269,7 @@ export function useShopListingsColumns({
                 fontSize="small"
                 style={{ marginRight: 1 }}
               />{" "}
-              {params.value === "active"
-                ? t("ItemStock.active")
-                : params.value === "expired"
-                  ? t("ItemStock.paused", "Paused")
-                  : t("ItemStock.inactive")}
+              {listingStatusLabel(params.value, t)}
             </Typography>
           )
         },
@@ -364,7 +361,7 @@ export function useShopListingsColumns({
             )
           }
 
-          if (!canManage) return null
+          if (!canManage || isListingLocked(params.row.status)) return null
           return (
             <Tooltip title={t("ItemStock.editListing")}>
               <Link
