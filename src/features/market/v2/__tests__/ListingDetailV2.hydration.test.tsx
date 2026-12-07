@@ -193,8 +193,12 @@ describe("ListingDetailV2 server render in German", () => {
     const container = document.createElement("div")
     container.innerHTML = renderToString(page())
     document.body.appendChild(container)
-    // The visitor's machine: a different zone than the server's (UTC).
+    // The visitor's machine: a different zone than the server's (UTC), and
+    // its clock days after the render (pinned: with the real clock the
+    // fixture's dates drift, e.g. expires_at read "vor 3 Tagen" on Dec 4).
     process.env.TZ = "Asia/Tokyo"
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(RENDERED_AT + 10 * 24 * 60 * 60 * 1000)
     Object.defineProperty(navigator, "language", {
       value: "de-DE",
       configurable: true,
@@ -222,6 +226,7 @@ describe("ListingDetailV2 server render in German", () => {
     expect(plain(container.textContent)).toContain("1,5 Mio. aUEC")
     expect(container.textContent).not.toContain("vor 3 Tagen")
     consoleSpy.mockRestore()
+    vi.useRealTimers()
     act(() => root!.unmount())
     container.remove()
   })

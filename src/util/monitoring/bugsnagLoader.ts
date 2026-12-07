@@ -85,6 +85,39 @@ export function isInjectedDescriptorRecursion(error: ReportedError): boolean {
   )
 }
 
+// A browser extension's message to its background page, after the tab closed
+// or navigated. Safari reports it with no stack; our code never calls
+// runtime.sendMessage.
+const EXTENSION_MESSAGING =
+  /^Invalid call to runtime\.sendMessage\(\)\. Tab not found\.?$/
+
+/**
+ * A browser extension's runtime.sendMessage failing ("Tab not found").
+ * Discarded only when no frame is in our bundle.
+ */
+export function isExtensionMessagingError(error: ReportedError): boolean {
+  return (
+    EXTENSION_MESSAGING.test(error.errorMessage.trim()) &&
+    !error.stacktrace.some((frame) => OUR_BUNDLE_FILE.test(frame.file ?? ""))
+  )
+}
+
+/**
+ * Whether the browser machine-translated the page: Chrome (Google Translate)
+ * marks <html class="translated-ltr|translated-rtl">, Edge (Microsoft
+ * Translator) adds _msttexthash attributes to the elements it rewrote. A
+ * translated page no longer matches the server's HTML, so React reports a
+ * hydration mismatch (#418) we can't fix; the page still works.
+ */
+export function isMachineTranslated(doc: Document): boolean {
+  const html = doc.documentElement
+  return (
+    html.classList.contains("translated-ltr") ||
+    html.classList.contains("translated-rtl") ||
+    doc.querySelector("[_msttexthash], [_msthash]") !== null
+  )
+}
+
 /** True when a reported event is noise that is not sent. */
 export function isNoiseEvent(errors: ReadonlyArray<ReportedError>): boolean {
   return (
@@ -92,7 +125,8 @@ export function isNoiseEvent(errors: ReadonlyArray<ReportedError>): boolean {
     errors.every(
       (error) =>
         isResizeObserverLoopNoise(error.errorMessage) ||
-        isInjectedDescriptorRecursion(error),
+        isInjectedDescriptorRecursion(error) ||
+        isExtensionMessagingError(error),
     )
   )
 }

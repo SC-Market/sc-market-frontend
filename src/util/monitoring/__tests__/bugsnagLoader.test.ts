@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import {
+  isExtensionMessagingError,
   isInjectedDescriptorRecursion,
+  isMachineTranslated,
   isNoiseEvent,
   isResizeObserverLoopNoise,
   type ReportedError,
@@ -125,5 +127,58 @@ describe("isInjectedDescriptorRecursion", () => {
   it("drops an event only when all of its errors are noise", () => {
     expect(isNoiseEvent([])).toBe(false)
     expect(isNoiseEvent([extensionRecursion, appRecursion])).toBe(false)
+  })
+})
+
+describe("isExtensionMessagingError", () => {
+  // Seen on Mobile Safari, unhandled, with no stack (BugSnag, Dec 2026).
+  const tabNotFound: ReportedError = {
+    errorClass: "Error",
+    errorMessage: "Invalid call to runtime.sendMessage(). Tab not found.",
+    stacktrace: [],
+  }
+
+  it("drops an extension's runtime.sendMessage failure", () => {
+    expect(isExtensionMessagingError(tabNotFound)).toBe(true)
+    expect(isNoiseEvent([tabNotFound])).toBe(true)
+  })
+
+  it("keeps it when a frame is in our bundle, and other messages", () => {
+    expect(
+      isExtensionMessagingError({
+        ...tabNotFound,
+        stacktrace: [
+          {
+            file: "https://sc-market.space/assets/entry.client-abc.js",
+            method: "send",
+          },
+        ],
+      }),
+    ).toBe(false)
+    expect(
+      isExtensionMessagingError({
+        ...tabNotFound,
+        errorMessage: "Tab not found",
+      }),
+    ).toBe(false)
+  })
+})
+
+describe("isMachineTranslated", () => {
+  function doc(html: string, htmlClass = ""): Document {
+    const d = document.implementation.createHTMLDocument("t")
+    d.documentElement.className = htmlClass
+    d.body.innerHTML = html
+    return d
+  }
+
+  it("spots Chrome's and Edge's page translation", () => {
+    expect(isMachineTranslated(doc("<p>x</p>", "translated-ltr"))).toBe(true)
+    expect(isMachineTranslated(doc("<p>x</p>", "translated-rtl"))).toBe(true)
+    expect(isMachineTranslated(doc('<p _msttexthash="123">x</p>'))).toBe(true)
+  })
+
+  it("is false for an untouched page", () => {
+    expect(isMachineTranslated(doc("<p>x</p>", "light"))).toBe(false)
   })
 })

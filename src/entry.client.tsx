@@ -14,6 +14,7 @@ import {
   initializeBugsnagAsync,
   getBugsnagErrorBoundary,
   isBugsnagInitialized,
+  isMachineTranslated,
   notifyBugsnag,
 } from "./util/monitoring/bugsnagLoader"
 import { clearEmergencyReloadBudget } from "./util/assetReloadGuard"
@@ -186,6 +187,8 @@ const ErrorBoundary = getBugsnagErrorBoundary(React)
 // Bugsnag starts after the page is interactive, so earlier ones wait for it.
 const pendingRecoverableErrors: Array<[unknown, ErrorInfo]> = []
 function reportRecoverableError(error: unknown, errorInfo: ErrorInfo) {
+  // A machine-translated page can't match the server's HTML: not a bug of ours.
+  if (isMachineTranslated(document)) return
   const err = error instanceof Error ? error : new Error(String(error))
   notifyBugsnag(err, {
     kind: "react-recoverable-error",
