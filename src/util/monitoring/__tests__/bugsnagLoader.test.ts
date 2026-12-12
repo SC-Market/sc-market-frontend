@@ -3,6 +3,7 @@ import {
   isExtensionMessagingError,
   isInjectedDescriptorRecursion,
   isMachineTranslated,
+  isStaleChunkEvent,
   isNoiseEvent,
   isResizeObserverLoopNoise,
   type ReportedError,
@@ -180,5 +181,33 @@ describe("isMachineTranslated", () => {
 
   it("is false for an untouched page", () => {
     expect(isMachineTranslated(doc("<p>x</p>", "light"))).toBe(false)
+  })
+})
+
+describe("isStaleChunkEvent", () => {
+  const chunk = (errorMessage: string): ReportedError => ({
+    errorClass: "TypeError",
+    errorMessage,
+    stacktrace: [],
+  })
+
+  // Seen in BugSnag (Dec 2026): each chunk name used to open a new error.
+  it.each([
+    "Failed to fetch dynamically imported module: https://sc-market.space/assets/index-uGio3P0L.js",
+    "error loading dynamically imported module: https://sc-market.space/assets/FrontendError-C4NXsiEb.js",
+    "Importing a module script failed.",
+  ])("groups %s", (message) => {
+    expect(isStaleChunkEvent([chunk(message)])).toBe(true)
+  })
+
+  it("leaves other errors alone", () => {
+    expect(isStaleChunkEvent([])).toBe(false)
+    expect(isStaleChunkEvent([chunk("x is undefined")])).toBe(false)
+    expect(
+      isStaleChunkEvent([
+        chunk("Importing a module script failed."),
+        chunk("x is undefined"),
+      ]),
+    ).toBe(false)
   })
 })

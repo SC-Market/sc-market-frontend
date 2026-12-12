@@ -9,6 +9,7 @@
 import React from "react"
 import { onPageInteractive } from "../scripts/delayedScriptLoader"
 import { currentDeploymentStage } from "../deploymentStage"
+import { isChunkLoadError } from "../chunkLoadError"
 
 let bugsnagInitialized = false
 import type { Client } from "@bugsnag/core"
@@ -118,6 +119,27 @@ export function isMachineTranslated(doc: Document): boolean {
   )
 }
 
+/** The BugSnag grouping hash for every stale-chunk load failure. */
+export const STALE_CHUNK_GROUPING_HASH = "stale-chunk-load"
+
+/**
+ * A chunk that failed to load: almost always a tab still running a build from
+ * before a deploy (its hashed chunks are gone) or a dropped connection. The app
+ * already retries and reloads (retryDynamicImport, assetReloadGuard), so these
+ * are reported as one low-severity error instead of a new error per chunk name,
+ * each of which BugSnag would alert on as "new".
+ */
+export function isStaleChunkEvent(
+  errors: ReadonlyArray<ReportedError>,
+): boolean {
+  return (
+    errors.length > 0 &&
+    errors.every((error) =>
+      isChunkLoadError(`${error.errorClass}: ${error.errorMessage}`),
+    )
+  )
+}
+
 /** True when a reported event is noise that is not sent. */
 export function isNoiseEvent(errors: ReadonlyArray<ReportedError>): boolean {
   return (
@@ -209,6 +231,10 @@ export async function initializeBugsnagAsync(apiKey: string): Promise<void> {
           },
           onError: (event) => {
             if (isNoiseEvent(event.errors)) return false
+            if (isStaleChunkEvent(event.errors)) {
+              event.groupingHash = STALE_CHUNK_GROUPING_HASH
+              event.severity = "info"
+            }
             if (event.request.url) {
               event.request.url = stripQuery(event.request.url)
             }
