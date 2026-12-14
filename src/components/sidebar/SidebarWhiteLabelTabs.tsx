@@ -15,6 +15,26 @@ import type { useSidebarStyles } from "./sidebarStyles"
 
 type SidebarStyles = ReturnType<typeof useSidebarStyles>
 
+/**
+ * How a custom tab's path is shown: an https link opens in a new tab with
+ * the external icon, a site path ("/market") is an in-app link, and anything
+ * else is dropped. That includes `//host` and `/\host`, which pass a
+ * "starts with /" check but leave the site, and other schemes.
+ */
+export function customTabKind(
+  path: string | null | undefined,
+): "external" | "internal" | null {
+  if (typeof path !== "string") return null
+  // Control characters (tab, newline) are stripped by URL parsing, so
+  // "/\t/host" would become "//host".
+  if ([...path].some((c) => c.charCodeAt(0) < 0x20 || c === "\u007f")) {
+    return null
+  }
+  if (path.startsWith("https://")) return "external"
+  if (/^\/(?![/\\])/.test(path)) return "internal"
+  return null
+}
+
 /** A white-label org's own links (Sidebar Tabs › Custom Tabs). */
 export function SidebarWhiteLabelTabs({
   customTabs,
@@ -41,7 +61,9 @@ export function SidebarWhiteLabelTabs({
       <List dense component="div" sx={{ px: 1 }}>
         {customTabs.map((tab) => {
           const path = tab.custom_path!
-          const external = path.startsWith("https://")
+          const kind = customTabKind(path)
+          if (!kind) return null
+          const external = kind === "external"
           return (
             <ListItemButton
               key={`${tab.sort_order}-${path}`}
