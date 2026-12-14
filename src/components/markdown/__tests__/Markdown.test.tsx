@@ -31,8 +31,18 @@ describe("MarkdownRender (server HTML that hydrates)", () => {
   })
 
   it("puts a YouTube video in a block, not inside a <p>", () => {
-    const text = "Watch: [trailer](https://www.youtube.com/watch?v=abc123)"
+    const text = "Watch: [trailer](https://www.youtube.com/watch?v=dQw4w9WgXcQ)"
     const html = renderToString(<MarkdownRender text={text} />)
+    expect(html).toContain("https://i.ytimg.com/vi/dQw4w9WgXcQ/")
     expect(html).not.toMatch(/<p[^>]*>(?:(?!<\/p>).)*<div/s)
+  })
+
+  it("leaves look-alike YouTube hosts as plain links", () => {
+    const text =
+      "[x](https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ) " +
+      "[y](https://www.youtube.com/watch?v=..%2F..%2Fx%3Fa%3D1)"
+    const html = renderToString(<MarkdownRender text={text} />)
+    expect(html).not.toContain("i.ytimg.com")
+    expect(parsed(text).querySelectorAll("p a")).toHaveLength(2)
   })
 })

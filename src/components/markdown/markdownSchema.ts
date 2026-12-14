@@ -67,15 +67,40 @@ export const sanitizeSchema = {
   },
 }
 
-/** A YouTube watch link: rendered as a video (a block), not a link. */
+/** Hosts whose watch links become an embedded video (exact match only). */
+const YOUTUBE_HOSTS = new Set([
+  "youtube.com",
+  "www.youtube.com",
+  "m.youtube.com",
+  "youtube-nocookie.com",
+  "www.youtube-nocookie.com",
+])
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/
+
+/**
+ * A YouTube watch link (`youtube.com/watch?v=<id>` or `youtu.be/<id>`):
+ * rendered as a video (a block), not a link. Look-alike hosts
+ * (`youtube.com.evil.example`, `notyoutube.com`) and ids that aren't
+ * YouTube's 11-character form stay plain links.
+ */
 export function youTubeVideoId(href: unknown): string | null {
   if (typeof href !== "string") return null
+  let url: URL
   try {
-    const url = new URL(href)
-    return url.origin.includes("youtube.com") ? url.searchParams.get("v") : null
+    url = new URL(href)
   } catch {
     return null
   }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null
+  if (url.username || url.password || url.port) return null
+  const host = url.hostname.toLowerCase()
+  let id: string | null = null
+  if (YOUTUBE_HOSTS.has(host)) {
+    id = url.searchParams.get("v")
+  } else if (host === "youtu.be") {
+    id = url.pathname.slice(1)
+  }
+  return id !== null && YOUTUBE_ID.test(id) ? id : null
 }
 
 /**

@@ -110,8 +110,11 @@ export function YouTubeFacade({
     setIsActivated(true)
   }
 
+  // Callers pass a validated 11-character id; encode it anyway so nothing
+  // else can change the path or add query parameters.
+  const id = encodeURIComponent(videoId)
   // YouTube thumbnail URL (maxresdefault for highest quality, fallback to hqdefault)
-  const thumbnailUrl = `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`
+  const thumbnailUrl = `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`
 
   if (isActivated) {
     // Load actual YouTube iframe
@@ -121,7 +124,7 @@ export function YouTubeFacade({
           <iframe
             width="100%"
             height="100%"
-            src={`https://www.youtube.com/embed/${videoId}?autoplay=1`}
+            src={`https://www.youtube.com/embed/${id}?autoplay=1`}
             title={title || t("appUi.youtube.playerTitle")}
             frameBorder="0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -158,7 +161,7 @@ export function YouTubeFacade({
           // Fallback to hqdefault if maxresdefault fails
           const target = e.target as HTMLImageElement
           if (target.src.includes("maxresdefault")) {
-            target.src = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
+            target.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
           }
         }}
       />
