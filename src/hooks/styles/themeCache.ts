@@ -5,6 +5,7 @@ import {
   lightThemeOptions,
   createAppTheme,
 } from "./Theme"
+import { sanitizeOrgThemeMode } from "./theme/sanitizeOrgTheme"
 
 const CACHE_PREFIX = "sc-market-org-theme-"
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
@@ -87,7 +88,12 @@ export function buildOrgTheme(
   themeData: OrgThemeData,
   mode: "light" | "dark",
 ): Theme {
-  const saved = mode === "light" ? themeData.light : themeData.dark
+  // Org-written data: keep only what the theme editor can set (colours,
+  // radii, nav kind, Paper/Card variant and elevation) before MUI sees it.
+  // This also copies it, so the API's frozen answer is never mutated.
+  const saved = sanitizeOrgThemeMode(
+    mode === "light" ? themeData?.light : themeData?.dark,
+  )
   // Sync divider with outline.main so all border colors are consistent.
   // A copy: the API's answer is frozen (RTK Query), and assigning to it
   // threw, so a first visit (no localStorage cache yet) kept the site theme

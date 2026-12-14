@@ -1,44 +1,31 @@
 import { type ThemeOptions } from "@mui/material"
+import {
+  isSafeColor,
+  sanitizeOrgPalette,
+  sanitizeOrgThemeMode,
+} from "../../hooks/styles/theme/sanitizeOrgTheme"
 
-// Validate that a string is a usable CSS color (MUI's getContrastText will not throw)
+/**
+ * Whether a string is an allowed theme colour: #hex (3/4/6/8 digits),
+ * rgb[a]()/hsl[a]() with numeric arguments only, or a CSS named colour.
+ * The whole value must match; `rgb(0,0,0);}body{…}` is rejected.
+ */
 export function isValidColor(value: unknown): boolean {
-  if (typeof value !== "string" || !value) return false
-  // Accept: #rgb, #rrggbb, #rrggbbaa, rgb(), rgba(), hsl(), hsla(), named colors
-  if (/^#([0-9a-f]{3}){1,2}([0-9a-f]{2})?$/i.test(value)) return true
-  if (/^(rgb|hsl)a?\(/.test(value)) return true
-  // Named colors — test via DOM
-  if (/^[a-z]+$/i.test(value)) return true
-  return false
+  return isSafeColor(value)
 }
 
-// Deep-clone theme options, stripping any string values that aren't valid colors
-// from palette sub-objects (where MUI would call getContrastText)
+/** The palette with unknown groups and non-colour values dropped. */
 export function sanitizePalette(
   obj: Record<string, unknown>,
 ): Record<string, unknown> {
-  const result: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(obj)) {
-    if (value && typeof value === "object" && !Array.isArray(value)) {
-      result[key] = sanitizePalette(value as Record<string, unknown>)
-    } else if (typeof value === "string") {
-      if (isValidColor(value)) {
-        result[key] = value
-      }
-      // else: skip invalid color — MUI will use its default
-    } else {
-      result[key] = value
-    }
-  }
-  return result
+  return sanitizeOrgPalette(obj)
 }
 
+/**
+ * One mode of an org theme, reduced to the allowlist (see sanitizeOrgTheme):
+ * colours, radii, nav kind and Paper/Card variant/elevation. Anything else,
+ * such as other defaultProps, is dropped before createTheme.
+ */
 export function sanitizeThemeData(data: ThemeOptions): ThemeOptions {
-  if (!data || typeof data !== "object") return data
-  const result = { ...data }
-  if (result.palette) {
-    result.palette = sanitizePalette(
-      result.palette as Record<string, unknown>,
-    ) as ThemeOptions["palette"]
-  }
-  return result
+  return sanitizeOrgThemeMode(data)
 }
