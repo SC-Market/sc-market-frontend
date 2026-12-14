@@ -42,7 +42,7 @@ import {
   buildOrgTheme,
 } from "./styles/themeCache"
 import { useSearchParams } from "react-router-dom"
-import { isCitizenIdEnabled } from "../util/constants"
+import { authErrorMessage } from "../features/authentication/util/authErrorMessage"
 import { useGetUserProfileQuery } from "../features/profile/api/profileApi"
 import { startProactiveRefresh } from "../store/proactiveRefresh"
 
@@ -285,74 +285,8 @@ export function HookProvider(props: { children: React.ReactElement }) {
     const error = searchParams.get("error")
     if (!error) return
 
-    let errorMessage: string | null = null
-
-    // Handle specific error codes
-    if (error === "account_not_found") {
-      errorMessage =
-        searchParams.get("error_description") ||
-        t(
-          "auth.accountNotFound",
-          "No account found with this login method. Please sign up or try a different login method.",
-        )
-    } else if (error === "account_already_exists") {
-      errorMessage =
-        searchParams.get("error_description") ||
-        t(
-          "auth.accountAlreadyExists",
-          "An account already exists with this identity. Please sign in with your original login method.",
-        )
-    } else if (
-      isCitizenIdEnabled &&
-      error === "citizenid_account_not_verified"
-    ) {
-      errorMessage =
-        searchParams.get("error_description") ||
-        t(
-          "auth.citizenidAccountNotVerified",
-          "Your Citizen iD account must be verified to sign up or log in.",
-        )
-    } else if (isCitizenIdEnabled && error === "citizenid_auth_failed") {
-      errorMessage =
-        searchParams.get("error_description") ||
-        t(
-          "auth.authFailed",
-          "Citizen iD authentication failed. Please try again or use a different login method.",
-        )
-    } else if (isCitizenIdEnabled && error === "citizenid_login_failed") {
-      errorMessage =
-        searchParams.get("error_description") ||
-        t(
-          "auth.loginFailed",
-          "Failed to sign in with Citizen iD. Please try again or use a different login method.",
-        )
-    } else if (isCitizenIdEnabled && error === "citizenid_oauth_error") {
-      errorMessage =
-        searchParams.get("error_description") ||
-        t(
-          "auth.oauthError",
-          "An error occurred during authentication. Please try again.",
-        )
-    } else {
-      // Fallback for any unhandled errors - show the error description if available, or a generic message
-      const errorDescription = searchParams.get("error_description")
-      if (errorDescription) {
-        errorMessage = errorDescription
-      } else {
-        // Try to provide a user-friendly message based on error code
-        if (error.startsWith("citizenid_")) {
-          errorMessage = t(
-            "auth.genericAuthError",
-            "An authentication error occurred. Please try again or contact support if the problem persists.",
-          )
-        } else {
-          errorMessage = t(
-            "auth.genericError",
-            "An error occurred. Please try again.",
-          )
-        }
-      }
-    }
+    // Never the URL's error_description: see authErrorMessage.
+    const errorMessage = authErrorMessage(error, t)
 
     if (errorMessage) {
       issueAlert({

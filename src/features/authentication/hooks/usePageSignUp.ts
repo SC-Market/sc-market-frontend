@@ -2,7 +2,7 @@ import { useGetUserProfileQuery } from "../../profile/api/profileApi"
 import { useSearchParams } from "react-router-dom"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { isCitizenIdEnabled } from "../../../util/constants"
+import { authErrorMessage } from "../util/authErrorMessage"
 
 export interface UsePageSignUpResult {
   isAuthenticated: boolean
@@ -24,41 +24,8 @@ export function usePageSignUp(): UsePageSignUpResult {
       return
     }
 
-    let message: string | null = null
-
-    // Handle specific error codes
-    if (isCitizenIdEnabled && error === "citizenid_account_not_verified") {
-      message =
-        searchParams.get("error_description") ||
-        t(
-          "auth.citizenidAccountNotVerified",
-          "Your Citizen iD account must be verified to sign up or log in.",
-        )
-    } else if (isCitizenIdEnabled && error === "citizenid_auth_failed") {
-      message =
-        searchParams.get("error_description") ||
-        t("auth.authFailed", "Authentication failed. Please try again.")
-    } else if (isCitizenIdEnabled && error === "citizenid_oauth_error") {
-      message =
-        searchParams.get("error_description") ||
-        t(
-          "auth.oauthError",
-          "An error occurred during authentication. Please try again.",
-        )
-    } else {
-      // Fallback for any unhandled errors
-      const errorDescription = searchParams.get("error_description")
-      if (errorDescription) {
-        message = errorDescription
-      } else if (error.startsWith("citizenid_")) {
-        message = t(
-          "auth.genericAuthError",
-          "An authentication error occurred. Please try again or contact support if the problem persists.",
-        )
-      } else {
-        message = t("auth.genericError", "An error occurred. Please try again.")
-      }
-    }
+    // Never the URL's error_description: see authErrorMessage.
+    const message = authErrorMessage(error, t)
 
     if (message) {
       setErrorMessage(message)

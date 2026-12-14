@@ -31,7 +31,11 @@ export function useAccountLinks() {
 
   useEffect(() => {
     if (errorParam) {
-      const errorDescription = searchParams.get("error_description")
+      // Shown in the message, so only a code, never the URL's
+      // error_description (anyone can link here with any text in it).
+      const errorCode = /^[a-z0-9_]{1,64}$/.test(errorParam)
+        ? errorParam
+        : "unknown_error"
       const accountUsernameParam = searchParams.get("account_username")
       const citizenIDUsernameParam = searchParams.get("citizenid_username")
       if (accountUsernameParam) setAccountUsername(accountUsernameParam)
@@ -84,7 +88,7 @@ export function useAccountLinks() {
             message = t(
               "settings.profile.linkingError",
               "An error occurred while linking your account: {{error}}",
-              { error: errorDescription || errorParam },
+              { error: errorCode },
             )
             break
         }
@@ -92,7 +96,7 @@ export function useAccountLinks() {
         message = t(
           "settings.profile.linkingError",
           "An error occurred while linking your account: {{error}}",
-          { error: errorDescription || errorParam },
+          { error: errorCode },
         )
       }
       setErrorMessage(message)
