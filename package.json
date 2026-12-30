@@ -128,7 +128,7 @@
     "@babel/core": "^7.29.6",
     "@babel/plugin-transform-modules-systemjs": "^8.0.1",
     "brace-expansion": "^5.0.12",
-    "minimatch": "^11.0.13",
+    "minimatch": "^11.0.31",
     "eslint-plugin-jsx-a11y": {
       "minimatch": "^3.1.5",
       "brace-expansion": "^1.1.21"
